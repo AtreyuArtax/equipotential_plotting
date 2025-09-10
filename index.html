@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Equipotential Lines Visualizer</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 15px; /* Slightly reduced margin */
+            background: #f8f9fa; /* Light gray background */
+            color: #333; /* Dark gray text */
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 15px auto; /* Slightly reduced margin */
+            background-color: #fff;
+            padding: 20px; /* Reduced padding */
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1); /* Subtle shadow for depth */
+        }
+
+        h1 {
+            font-size: 2rem; /* Slightly smaller title */
+            color: #007bff; /* Primary blue color for the title */
+            margin-bottom: 15px; /* Reduced margin */
+            text-align: center;
+            padding: 5px 0; /* Reduced padding */
+        }
+
+        section {
+            margin-bottom: 15px; /* Reduced margin */
+            padding: 10px; /* Reduced padding */
+            border: 1px solid #e0e0e0; /* Light border for sections */
+            border-radius: 6px;
+            background-color: #fefefe; /* Slightly whiter background for sections */
+        }
+
+        .section-title {
+            font-size: 1.1rem; /* Slightly smaller section title */
+            color: #555;
+            margin-bottom: 8px; /* Reduced margin */
+            border-bottom: 1px solid #ddd; /* Thinner separator for section titles */
+            padding-bottom: 3px; /* Reduced padding */
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px; /* Reduced spacing between control elements */
+            align-items: center;
+        }
+
+        .controls > * {
+            flex-grow: 1; /* Allows elements to grow and fill space */
+            min-width: calc(30% - 10px); /* Adjusted min-width for reduced gap */
+        }
+
+        .controls textarea {
+            width: 100%;
+            height: 120px; /* Reduced textarea height */
+            padding: 8px; /* Reduced padding */
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box; /* Ensures padding is included in element's total width/height */
+            font-family: monospace; /* Monospaced font for data input */
+            font-size: 0.95rem; /* Slightly smaller font size */
+            resize: vertical; /* Allow vertical resizing only */
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 8px; /* Reduced gap */
+        }
+
+        .input-group label {
+            font-weight: bold;
+            color: #444;
+            font-size: 0.9rem; /* Slightly smaller label font */
+        }
+
+        /* Styling for the file input button (webkit-specific) */
+        input::file-selector-button {
+            padding: 0.5rem 1rem; /* Reduced padding */
+            margin-right: 8px; /* Reduced margin */
+            font-size: 0.9rem; /* Reduced font size */
+            border-radius: 4px; /* Slightly smaller border-radius */
+            border: 1px solid #ccc;
+            background-color: #e0e0e0;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        input::file-selector-button:hover {
+            background-color: #d0d0d0;
+        }
+
+        label {
+            font-weight: bold;
+            color: #444;
+        }
+
+        select, input[type="text"], input[type="checkbox"], input[type="number"] {
+            padding: 0.5rem; /* Reduced padding */
+            font-size: 0.95rem; /* Slightly smaller font size */
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        input[type="checkbox"] {
+            padding: 0; /* Remove padding for checkboxes */
+            margin: 0;
+            width: auto; /* Auto width for checkboxes */
+        }
+
+        button {
+            padding: 0.6rem 1.2rem; /* Reduced padding */
+            font-size: 1rem; /* Reduced font size */
+            border: none;
+            border-radius: 4px; /* Slightly smaller border-radius */
+            background-color: #007bff; /* Primary blue for buttons */
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s; /* Added transform for a subtle click effect */
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        button:hover {
+            background-color: #0056b3; /* Darker blue on hover */
+            transform: translateY(-1px); /* Slight lift on hover */
+        }
+
+        button:active {
+            transform: translateY(0); /* Return to original position on click */
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        #plot {
+            width: 100%; /* Make width responsive */
+            max-width: 100%; /* Ensure it doesn't exceed container */
+            margin: 15px auto; /* Reduced margin */
+            display: block;
+            border: 1px solid #ddd;
+            background-color: #fff;
+            border-radius: 6px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05); /* Softer shadow for the plot area */
+        }
+
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 8px; /* Reduced gap */
+            margin-bottom: 8px; /* Reduced margin */
+        }
+
+        .slider-group input[type="range"] {
+            flex-grow: 1;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px; /* Reduced slider height */
+            background: #d3d3d3;
+            outline: none;
+            opacity: 0.7;
+            transition: opacity .2s;
+            border-radius: 3px; /* Reduced border-radius */
+        }
+
+        .slider-group input[type="range"]:hover {
+            opacity: 1;
+        }
+
+        .slider-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px; /* Slightly smaller thumb */
+            height: 18px; /* Slightly smaller thumb */
+            border-radius: 50%;
+            background: #007bff;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .slider-group input[type="range"]::-moz-range-thumb {
+            width: 18px; /* Slightly smaller thumb */
+            height: 18px; /* Slightly smaller thumb */
+            border-radius: 50%;
+            background: #007bff;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .export-controls {
+            text-align: center;
+            margin-top: 15px; /* Reduced margin */
+        }
+
+        .export-controls button {
+            margin: 0.4rem; /* Reduced margin */
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Equipotential Lines Visualizer</h1>
+
+        <section class="data-input-section">
+            <h2 class="section-title">Data Input</h2>
+            <div class="controls">
+                <textarea id="dataPaste" placeholder="Paste CSV or Excel-like data here..."></textarea>
+                <div class="input-group">
+                    <label for="csvUpload">Or Upload CSV:</label>
+                    <input type="file" id="csvUpload" accept=".csv" />
+                </div>
+                <div class="input-group">
+                    <input type="checkbox" id="hasHeader" />
+                    <label for="hasHeader">First row/column are labels</label>
+                </div>
+            </div>
+        </section>
+
+        <section class="plot-options-section">
+            <h2 class="section-title">Plot Options</h2>
+            <div class="controls">
+                <div>
+                    <label for="plotType">Plot Type:</label>
+                    <select id="plotType">
+                        <option value="contour">2D Equipotentials</option>
+                        <option value="surface">3D Surface Map</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="colorScale">Color Gradient:</label>
+                    <select id="colorScale">
+                        <option value="Viridis">Viridis</option>
+                        <option value="Plasma">Plasma</option>
+                        <option value="Cividis">Cividis</option>
+                        <option value="Jet">Jet</option>
+                        <option value="Rainbow">Rainbow</option>
+                        <option value="Hot">Hot</option>
+                        <option value="Greys">Greys</option>
+                        <option value="RdBu">RdBu (Red-Blue Diverging)</option>
+                        <option value="Spectral">Spectral (Diverging)</option>
+                        <option value="YlGnBu">YlGnBu (Yellow-Green-Blue)</option>
+                        <option value="YlOrRd">YlOrRd (Yellow-Orange-Red)</option>
+                        <option value="Sunset">Sunset</option>
+                        <option value="Earth">Earth</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label for="numContours">Contour Lines:</label> <input type="number" id="numContours" value="20" min="2" max="50">
+                </div>
+               
+            </div>
+        </section>
+
+        <div id="plot"></div>
+
+        <section class="plot-size-section">
+            <h2 class="section-title">Plot Height</h2> <div class="slider-group">
+                <label for="plotHeightSlider">Adjust:</label> <input type="range" id="plotHeightSlider" min="300" max="1000" value="650">
+                <span id="plotHeightValue">650px</span>
+            </div>
+        </section>
+
+        <section class="export-section">
+            <h2 class="section-title">Download Plot</h2> <div class="export-controls">
+                <button onclick="exportPlot('png')">Download PNG</button>
+                <button onclick="exportPlot('pdf')">Download PDF</button>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // Constants for export dimensions (kept separate as they are for a fixed export resolution)
+        const EXPORT_WIDTH = 1200; // Wider for better export resolution
+        const EXPORT_HEIGHT = 900; // Taller for better export resolution
+
+        let currentPlotType = 'contour'; // Keeps track of the currently displayed plot type for export
+
+        /**
+         * Parses raw CSV or Excel-like data into x, y, and z arrays for plotting.
+         * @param {string} raw - The raw string data from the textarea or uploaded file.
+         * @param {boolean} hasHeader - True if the first row/column are labels.
+         * @returns {{x: number[], y: number[], z: number[][]}} - Object containing x, y, and z data.
+         */
+        function parseData(raw, hasHeader) {
+            const rows = raw.trim().split(/\r?\n/);
+            // Filter out empty rows that might result from extra newlines
+            const nonEmptyRows = rows.filter(row => row.trim() !== '');
+
+            if (nonEmptyRows.length === 0) {
+                console.warn("No data rows found after trimming.");
+                return { x: [], y: [], z: [] };
+            }
+
+            // Split cells by comma or tab
+            const data = nonEmptyRows.map(row => row.trim().split(/[\t,]+/).map(cell => cell.trim()));
+
+            let x = [], y = [], z = [];
+            let temp_data = [...data]; // Create a copy to manipulate for parsing safely
+
+            if (hasHeader) {
+                // Remove the first row (header row) and parse X values from it
+                const xHeaders = temp_data.shift();
+                if (xHeaders && xHeaders.length > 1) {
+                    x = xHeaders.slice(1).map(Number);
+                } else {
+                    console.warn("Header row is invalid or empty after first cell.");
+                    return { x: [], y: [], z: [] }; // Return empty if header parsing fails
+                }
+
+                // Parse Y values from the first column of remaining rows and Z values from the rest
+                y = temp_data.map(r => (r.length > 0 ? Number(r.shift()) : NaN)).filter(val => !isNaN(val));
+                z = temp_data.map(r => r.map(Number));
+            } else {
+                // If no header, assume sequential indices for X and Y
+                z = temp_data.map(row => row.map(Number));
+                if (z.length > 0 && z[0] && z[0].length > 0) { // Check z[0] exists before accessing its length
+                    x = Array.from({ length: z[0].length }, (_, i) => i);
+                    y = Array.from({ length: z.length }, (_, i) => i);
+                } else {
+                    console.warn("No valid Z data found without header.");
+                    return { x: [], y: [], z: [] };
+                }
+            }
+
+            // Basic validation: Check if Z dimensions match X and Y lengths
+            if (z.length === 0 || (z.length !== y.length) || (z.length > 0 && z[0] && z[0].length !== x.length)) {
+                console.error("Data dimensions are inconsistent. Ensure Z matrix matches X and Y lengths.");
+                console.log("Parsed X:", x);
+                console.log("Parsed Y:", y);
+                console.log("Parsed Z:", z);
+                alert("Data dimensions are inconsistent. Please check your data format, especially if using a header.");
+                return { x: [], y: [], z: [] };
+            }
+
+            // Replace NaN values with 0 in Z for robust plotting if necessary
+            z = z.map(row => row.map(val => isNaN(val) ? 0 : val));
+
+            return { x, y, z };
+        }
+
+
+        /**
+         * Generates and displays the plot (2D Contour or 3D Surface) using Plotly.js.
+         */
+        function generatePlot() {
+            const raw = document.getElementById("dataPaste").value;
+            const hasHeader = document.getElementById("hasHeader").checked;
+            const colorScale = document.getElementById("colorScale").value;
+            const plotType = document.getElementById("plotType").value;
+            const numContours = parseInt(document.getElementById("numContours").value);
+
+            // Get plot height from slider
+            const plotHeight = parseInt(document.getElementById("plotHeightSlider").value);
+
+            // Update display value for height slider
+            document.getElementById('plotHeightValue').textContent = `${plotHeight}px`;
+
+            currentPlotType = plotType;
+
+            const { x, y, z } = parseData(raw, hasHeader);
+
+            const plotDiv = document.getElementById('plot');
+            // Set the height of the plot container div directly
+            plotDiv.style.height = `${plotHeight}px`;
+
+
+            if (!z || z.length === 0 || !z[0] || z[0].length === 0) {
+                Plotly.purge('plot');
+                // Ensure the div maintains height even if no valid plot is drawn
+                plotDiv.innerHTML = '<p style="text-align: center; color: #777; margin-top: 50px;">No valid data to plot. Please paste or upload CSV data.</p>';
+                return;
+            }
+
+            let plotData;
+            let layout;
+
+            const zMin = Math.min(...z.flat());
+            const zMax = Math.max(...z.flat());
+            const contourStepSize = (zMax - zMin) / (numContours + 1);
+
+            if (plotType === 'contour') {
+                plotData = [{
+                    type: 'contour',
+                    z: z,
+                    x: x,
+                    y: y,
+                    colorscale: colorScale,
+                    colorbar: { title: { text: 'Potential (V)', side: 'right' } },
+                    contours: {
+                        showlabels: true,
+                        labelfont: {
+                            size: 10,
+                            color: 'gray'
+                        },
+                        start: zMin + contourStepSize,
+                        end: zMax - contourStepSize,
+                        size: contourStepSize,
+                        coloring: 'heatmap'
+                    }
+                }];
+                layout = {
+                    title: '<b>Equipotential Lines (2D)</b>',
+                    xaxis: {
+                        title: 'X Position',
+                        scaleanchor: "y", // Anchor x-axis scale to y-axis
+                        scaleratio: 1      // Maintain 1:1 ratio
+                    },
+                    yaxis: {
+                        title: 'Y Position',
+                    },
+                    autosize: true, // Allow Plotly to size itself to the container
+                    margin: { t: 60, b: 60, l: 60, r: 20 },
+                    hovermode: 'closest'
+                };
+            } else if (plotType === 'surface') {
+                plotData = [{
+                    type: 'surface',
+                    z: z,
+                    x: x,
+                    y: y,
+                    colorscale: colorScale,
+                    colorbar: { title: { text: 'Potential (V)', side: 'right' } },
+                    contours: {
+                        z: {
+                            show: true, // Set to true to show Z contours on the surface
+                            usecolormap: true,
+                            highlight: false,
+                            project: { z: false },
+                            start: zMin + contourStepSize,
+                            end: zMax - contourStepSize,
+                            size: contourStepSize,
+                            line: {
+                                color: 'black',
+                                width: 1.5
+                            }
+                        },
+                        x: { show: false, project: { x: false } },
+                        y: { show: false, project: { y: false } }
+                    }
+                }];
+                layout = {
+                    title: '<b>3D Surface Map</b>',
+                    scene: {
+                        xaxis: { title: 'X Position' },
+                        yaxis: { title: 'Y Position' },
+                        zaxis: { title: 'Potential (V)' }
+                    },
+                    autosize: true, // Allow Plotly to size itself to the container
+                    margin: { t: 60, b: 60, l: 60, r: 20 }
+                };
+            }
+
+            // Use Plotly.react to update existing plot efficiently
+            Plotly.react('plot', plotData, layout);
+        }
+
+        /**
+         * Exports the plot as a PNG or PDF in landscape orientation.
+         * Uses the current plot type (contour or surface) and selected color scale.
+         * @param {'png'|'pdf'} format - The desired export format ('png' or 'pdf').
+         */
+        async function exportPlot(format) {
+            const raw = document.getElementById("dataPaste").value;
+            const hasHeader = document.getElementById("hasHeader").checked;
+            const colorScale = document.getElementById("colorScale").value;
+            const plotType = currentPlotType;
+            const numContours = parseInt(document.getElementById("numContours").value);
+            const { x, y, z } = parseData(raw, hasHeader);
+
+            if (!z || z.length === 0 || !z[0] || z[0].length === 0) {
+                alert("No valid data to export. Please generate a plot first.");
+                return;
+            }
+
+            let dataConfig;
+            let layoutConfig;
+            let fileNamePrefix;
+
+            const zMin = Math.min(...z.flat());
+            const zMax = Math.max(...z.flat());
+            const contourStepSize = (zMax - zMin) / (numContours + 1);
+
+            if (plotType === 'contour') {
+                dataConfig = [{
+                    type: 'contour',
+                    z: z,
+                    x: x,
+                    y: y,
+                    // Force black lines for export
+                    colorscale: [['0', 'rgb(0,0,0)'], ['1', 'rgb(0,0,0)']],
+                    showscale: false,
+                    contours: {
+                        coloring: 'lines',
+                        showlabels: true,
+                        labelfont: { size: 10, color: 'black' },
+                        line: { width: 1, color: 'black' },
+                        start: zMin + contourStepSize,
+                        end: zMax - contourStepSize,
+                        size: contourStepSize
+                    },
+                    line: { width: 1, color: 'black' }
+                }];
+                layoutConfig = {
+                    title: 'Equipotential Lines (2D)',
+                    xaxis: {
+                        title: 'X Position',
+                        scaleanchor: "y", // Maintain aspect ratio for export as well
+                        scaleratio: 1
+                    },
+                    yaxis: {
+                        title: 'Y Position'
+                    }
+                };
+                fileNamePrefix = 'equipotential_map';
+            } else if (plotType === 'surface') {
+                dataConfig = [{
+                    type: 'surface',
+                    z: z,
+                    x: x,
+                    y: y,
+                    colorscale: colorScale,
+                    showscale: false,
+                    contours: {
+                        z: {
+                            show: true,
+                            usecolormap: true,
+                            highlight: false,
+                            project: { z: false },
+                            start: zMin + contourStepSize,
+                            end: zMax - contourStepSize,
+                            size: contourStepSize,
+                            line: {
+                                color: 'black',
+                                width: 1.5
+                            }
+                        },
+                        x: { show: false, project: { x: false } },
+                        y: { show: false, project: { y: false } }
+                    }
+                }];
+                layoutConfig = {
+                    title: '3D Surface Map',
+                    scene: {
+                        xaxis: { title: 'X Position' },
+                        yaxis: { title: 'Y Position' },
+                        zaxis: { title: 'Potential (V)' }
+                    }
+                };
+                fileNamePrefix = '3d_surface_map';
+            }
+
+            const figure = {
+                data: dataConfig,
+                layout: {
+                    ...layoutConfig,
+                    width: EXPORT_WIDTH,
+                    height: EXPORT_HEIGHT,
+                    margin: { t: 60, b: 60, l: 60, r: 20 }
+                }
+            };
+
+            const pngOptions = { format: 'png', width: EXPORT_WIDTH, height: EXPORT_HEIGHT };
+            const dataUrl = await Plotly.toImage(figure, pngOptions);
+
+            if (format === 'png') {
+                const link = document.createElement('a');
+                link.href = dataUrl;
+                link.download = `${fileNamePrefix}.png`;
+                link.click();
+            } else if (format === 'pdf') {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'letter' });
+                const imgAspectRatio = EXPORT_WIDTH / EXPORT_HEIGHT;
+                const pageMargin = 30;
+                const pdfPageWidth = doc.internal.pageSize.getWidth();
+                const pdfPageHeight = doc.internal.pageSize.getHeight();
+                const usableWidth = pdfPageWidth - 2 * pageMargin;
+                const usableHeight = pdfPageHeight - 2 * pageMargin;
+
+                let imgWidth = usableWidth;
+                let imgHeight = usableWidth / imgAspectRatio;
+
+                if (imgHeight > usableHeight) {
+                    imgHeight = usableHeight;
+                    imgWidth = usableHeight * imgAspectRatio;
+                }
+
+                const xOffset = (pdfPageWidth - imgWidth) / 2;
+                const yOffset = (pdfPageHeight - imgHeight) / 2;
+
+                doc.addImage(dataUrl, 'PNG', xOffset, yOffset, imgWidth, imgHeight);
+                doc.save(`${fileNamePrefix}.pdf`);
+            }
+        }
+
+        // Handle CSV file upload
+        document.getElementById('csvUpload').addEventListener('change', function(event) {
+            const file = event.target.files?.[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('dataPaste').value = e.target.result;
+                    generatePlot(); // Automatically generate plot with new data
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        // Add event listener for plot height slider
+        document.getElementById('plotHeightSlider').addEventListener('input', generatePlot);
+
+        // Add other event listeners to regenerate plot on change
+        document.getElementById('plotType').addEventListener('change', generatePlot);
+        document.getElementById('colorScale').addEventListener('change', generatePlot);
+        document.getElementById('numContours').addEventListener('change', generatePlot);
+        document.getElementById('hasHeader').addEventListener('change', generatePlot);
+        document.getElementById('dataPaste').addEventListener('input', generatePlot);
+
+        // Add a resize event listener to regenerate plot when browser window resizes
+        window.addEventListener('resize', generatePlot);
+
+
+        // Pre-fill with test data and generate initial plot on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('dataPaste').value =
+`0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+0,1,0,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,1,0
+0,1,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0
+0,1,1,1,0,1,1,1,0,1,0,0,0,1,0,0,0,1,0,1,0
+0,1,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0
+0,1,0,1,0,1,1,1,0,1,0,0,0,1,0,0,0,1,1,1,0
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+`;
+            generatePlot(); // Initial plot generation
+        });
+    </script>
+</body>
+</html>
